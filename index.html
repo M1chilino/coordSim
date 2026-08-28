@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Trajetória Robótica</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--primary-soft:#eff6ff;--dark:#0f172a;--text:#334155;--muted:#64748b;--bg:#e9eef7;--panel:#fff;--border:#dbe3ee;--danger:#dc2626;--shadow:0 12px 35px rgba(15,23,42,.10);--radius:14px}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{
+  height:100vh;
+  height:100dvh;
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  color:var(--text);
+  background:linear-gradient(135deg,#eef3fb,#e6edf8);
+  display:flex;
+  overflow:hidden
+}
+.sidebar{
+  width:390px;
+  height:100vh;
+  height:100dvh;
+  flex:0 0 390px;
+  background:rgba(255,255,255,.97);
+  border-right:1px solid rgba(148,163,184,.22);
+  padding:22px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  z-index:2;
+  overflow-y:auto;
+  overflow-x:hidden;
+  min-height:0;
+  overscroll-behavior:contain;
+  box-shadow:8px 0 30px rgba(15,23,42,.04)
+}
+.sidebar::-webkit-scrollbar{width:7px}.sidebar::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+.sidebar>div:first-child{padding:4px 2px 10px;border-bottom:1px solid var(--border)}
+h1{font-size:1.5rem;letter-spacing:.01em;color:#1e3a8a;margin:0;font-weight:800}
+h1::before{content:"◈";display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-right:9px;border-radius:9px;color:#fff;font-size:.9rem;vertical-align:2px;background:linear-gradient(135deg,var(--primary),#60a5fa);box-shadow:0 6px 14px rgba(37,99,235,.22)}
+.subtitle{font-size:.88rem;line-height:1.45;color:var(--muted);margin:8px 0 0}
+.mode-selector{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:5px;border:1px solid #e2e8f0;border-radius:12px}
+.mode-btn,.secondary,.icon-btn{border:1px solid transparent;background:#fff;color:var(--text);padding:10px;border-radius:9px;cursor:pointer;font-weight:700;transition:.18s ease}
+.mode-btn{background:transparent;color:#475569}.mode-btn:hover{background:#fff}.mode-btn.active{background:linear-gradient(135deg,#3b82f6,var(--primary-dark));color:#fff;box-shadow:0 5px 12px rgba(37,99,235,.24)}
+.input-group{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:.76rem;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.045em}
+input,select{width:100%;padding:11px 12px;min-height:43px;border:1px solid #cbd5e1;border-radius:10px;font-size:.95rem;color:var(--dark);background:#fff;outline:none;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus{border-color:#60a5fa;box-shadow:0 0 0 3px rgba(59,130,246,.12)}input[type="file"]{padding:8px;font-size:.82rem}.hidden{display:none!important}
+.action{border:0;background:linear-gradient(135deg,#3b82f6,var(--primary-dark));color:#fff;padding:12px;min-height:46px;border-radius:10px;font-weight:800;cursor:pointer;box-shadow:0 8px 16px rgba(37,99,235,.18);transition:.18s ease}
+.action:hover{transform:translateY(-1px);box-shadow:0 11px 20px rgba(37,99,235,.25)}.action:active{transform:translateY(0)}
+.points-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:auto;flex:1;min-height:165px;max-height:310px;background:#f8fafc;box-shadow:inset 0 1px 2px rgba(15,23,42,.02)}
+.points-wrap::before{content:"TRAJETÓRIA";display:block;padding:10px 12px 7px;color:#64748b;font-size:.7rem;font-weight:800;letter-spacing:.08em}.points{list-style:none;margin:0;padding:0 7px 7px}
+.point{padding:10px;margin-bottom:5px;border:1px solid transparent;border-radius:10px;background:#fff;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;box-shadow:0 2px 5px rgba(15,23,42,.025)}.point:last-child{margin-bottom:0}
+.point.active{border-color:#93c5fd;background:linear-gradient(135deg,#eff6ff,#fff)}.point-main{font-family:Consolas,ui-monospace,monospace;font-size:.8rem;color:#334155}.point-main b{color:#1d4ed8;font-family:Inter,Segoe UI,sans-serif}
+.point small{display:block;color:var(--muted);font-family:Inter,Segoe UI,sans-serif;margin-top:4px}.point-actions{display:flex;gap:4px}.icon-btn{padding:5px 7px;min-width:31px;font-size:.78rem;border-color:#e2e8f0}.icon-btn:hover{background:var(--primary-soft);color:var(--primary);border-color:#bfdbfe}
+.danger{color:var(--danger);border-color:#fecaca}.danger:hover{background:#fef2f2;color:#b91c1c;border-color:#fca5a5}
+.controls{display:flex;gap:8px}.controls .secondary{width:100%}.secondary{border-color:#cbd5e1;background:#fff}.secondary:hover{background:#f8fafc;border-color:#94a3b8}.controls .danger{background:#fffafa;border-color:#fecaca;color:#b91c1c}
+.sim-box{border:1px solid #dbeafe;padding:13px;border-radius:var(--radius);background:linear-gradient(135deg,#f8fbff,#eff6ff)}.sim-box strong{color:#1e3a8a;font-size:.88rem}.sim-box strong::before{content:"▶";color:#2563eb;font-size:.7rem;margin-right:7px}
+.sim-row{display:flex;gap:6px;margin-top:10px}.sim-row button{flex:1;font-size:.8rem;padding:9px 6px}.range-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:.78rem;margin-top:11px;color:#475569;font-weight:700}.range-row input{padding:0;min-height:auto;accent-color:var(--primary)}#speed-value{font-variant-numeric:tabular-nums;color:var(--primary-dark)}
+.excel-import-footer{border:1px dashed #bfdbfe;border-radius:var(--radius);padding:13px;display:flex;flex-direction:column;gap:9px;margin-top:2px;background:#fafcff}.excel-import-footer label::before{content:"▦";margin-right:6px;color:var(--primary)}.excel-import-footer small{color:#64748b!important;line-height:1.35}.excel-import-footer .secondary{color:#1e40af;border-color:#bfdbfe}
+.graph-container{
+  flex:1;
+  min-width:0;
+  min-height:0;
+  height:calc(100vh - 32px);
+  height:calc(100dvh - 32px);
+  position:relative;
+  margin:16px;
+  margin-left:0;
+  border-radius:20px;
+  overflow:hidden;
+  background:#fff;
+  border:1px solid rgba(148,163,184,.22);
+  box-shadow:var(--shadow)
+}#plot{width:100%;height:100%}
+@media(max-width:800px){body{flex-direction:column;overflow:auto;height:auto}.sidebar{width:100%;height:auto;flex:initial;max-height:none;overflow:visible;padding:18px}.input-group{grid-template-columns:1fr 1fr}.points-wrap{flex:none;min-height:165px;max-height:260px}.graph-container{margin:0 12px 14px;height:55vh;min-height:420px;flex:none;border-radius:16px}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div><h1>Trajetória Robótica</h1><p class="subtitle">Crie pontos, defina o movimento e simule o percurso do TCP.</p></div>
+  <div class="mode-selector">
+    <button class="mode-btn active" data-mode="2D">Plano 2D</button>
+    <button class="mode-btn" data-mode="3D">Plano 3D</button>
+  </div>
+  <div class="input-group">
+    <div class="field"><label for="input-x">Eixo X</label><input id="input-x" type="number" step="any" placeholder="0"></div>
+    <div class="field"><label for="input-y">Eixo Y</label><input id="input-y" type="number" step="any" placeholder="0"></div>
+    <div class="field hidden" id="group-z"><label for="input-z">Eixo Z</label><input id="input-z" type="number" step="any" placeholder="0"></div>
+  </div>
+  <div class="field"><label for="move-type">Tipo de movimento</label>
+    <select id="move-type"><option value="linear">Linear</option><option value="joint">Joint (representação simplificada)</option></select>
+  </div>
+  <button class="action" id="add-btn">＋ Adicionar ponto</button>
+  <div class="points-wrap"><ul class="points" id="points-list"></ul></div>
+  <div class="controls">
+    <button class="secondary danger" id="clear-btn">Limpar trajetória</button>
+  </div>
+  <div class="sim-box">
+    <strong>Simulação</strong>
+    <div class="sim-row"><button class="secondary" id="play-btn">▶ Simular</button><button class="secondary" id="pause-btn">⏸ Pausar</button><button class="secondary" id="reset-btn">↺ Reiniciar</button></div>
+    <div class="range-row"><span>Velocidade</span><input id="speed" type="range" min="0.2" max="3" step="0.1" value="1"><span id="speed-value">1.0×</span></div>
+  </div>
+  <div class="excel-import-footer">
+    <div class="field">
+      <label for="excel-file">Importar pontos do Excel</label>
+      <input id="excel-file" type="file" accept=".xlsx,.xls,.csv">
+      <small style="color:#64748b;font-size:.75rem">1ª linha = cabeçalho • Coluna A = X • B = Y • C = Z</small>
+    </div>
+    <button class="secondary" id="import-btn">Importar arquivo</button>
+  </div>
+</aside>
+<main class="graph-container"><div id="plot"></div></main>
+
+<script>
+const state={mode:'2D',points:[],selected:null,simulation:{playing:false,progress:0,last:0,raf:null}};
+const $=id=>document.getElementById(id);
+const origin={x:0,y:0,z:0};
+const PLOT_CONFIG={responsive:true,displaylogo:false};
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+$('add-btn').addEventListener('click',addPoint);
+$('import-btn').addEventListener('click',importExcel);
+$('clear-btn').addEventListener('click',()=>{state.points=[];state.selected=null;resetSimulation();render(true);});
+$('play-btn').addEventListener('click',play);
+$('pause-btn').addEventListener('click',pause);
+$('reset-btn').addEventListener('click',()=>{resetSimulation();updateTcpOnly();});
+$('speed').addEventListener('input',e=>$('speed-value').textContent=Number(e.target.value).toFixed(1)+'×');
+['input-x','input-y','input-z'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')addPoint()}));
+
+function setMode(mode){
+  pause();
+  state.mode=mode;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+  $('group-z').classList.toggle('hidden',mode==='2D');
+  render(true);
+}
+
+async function importExcel(){
+  const input=$('excel-file');
+  const file=input.files[0];
+
+  if(!file){
+    alert('Selecione um arquivo Excel ou CSV antes de importar.');
+    return;
+  }
+
+  try{
+    const buffer=await file.arrayBuffer();
+    const workbook=XLSX.read(buffer,{type:'array'});
+    const sheet=workbook.Sheets[workbook.SheetNames[0]];
+
+    // header: 1 retorna as linhas como arrays.
+    // A primeira linha é ignorada automaticamente.
+    const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null});
+
+    if(rows.length<=1){
+      alert('O arquivo não possui pontos para importar.');
+      return;
+    }
+
+    const imported=[];
+    const errors=[];
+
+    rows.slice(1).forEach((row,index)=>{
+      const line=index+2; // +2 porque a linha 1 é o cabeçalho
+      const x=toNumber(row[0]);
+      const y=toNumber(row[1]);
+      const z=toNumber(row[2]);
+
+      // Linhas completamente vazias são ignoradas.
+      if(row[0]===null && row[1]===null && row[2]===null) return;
+
+      if(!Number.isFinite(x)||!Number.isFinite(y)){
+        errors.push(line);
+        return;
+      }
+
+      imported.push({
+        id:crypto.randomUUID(),
+        x,
+        y,
+        // No 2D, Z é armazenado como 0.
+        // No 3D, célula vazia em Z também recebe 0.
+        z:Number.isFinite(z)?z:0,
+        type:'linear'
+      });
+    });
+
+    if(!imported.length){
+      alert('Nenhum ponto válido foi encontrado. Verifique as colunas X, Y e Z.');
+      return;
+    }
+
+    pause();
+    state.points.push(...imported);
+    state.selected=state.points.length-1;
+    resetSimulation();
+    render(true);
+
+    let message=`${imported.length} ponto(s) importado(s) com sucesso.`;
+    if(errors.length){
+      message+=`\n${errors.length} linha(s) foram ignoradas por não possuírem X e Y válidos: ${errors.join(', ')}.`;
+    }
+    alert(message);
+    input.value='';
+
+  }catch(error){
+    console.error(error);
+    alert('Não foi possível importar o arquivo. Verifique se ele é um arquivo Excel ou CSV válido.');
+  }
+}
+
+function toNumber(value){
+  if(typeof value==='number') return value;
+
+  if(typeof value==='string'){
+    // Aceita números brasileiros, como 10,5
+    const normalized=value.trim().replace(/\./g,'').replace(',','.');
+    return Number(normalized);
+  }
+
+  return Number(value);
+}
+
+function addPoint(){
+  const x=parseFloat($('input-x').value), y=parseFloat($('input-y').value);
+  const z=state.mode==='3D'?parseFloat($('input-z').value):0;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)){
+    alert('Insira valores numéricos válidos.'); return;
+  }
+  state.points.push({id:crypto.randomUUID(),x,y,z,type:$('move-type').value});
+  state.selected=state.points.length-1;
+  resetSimulation();
+  $('input-x').value=''; $('input-y').value=''; $('input-z').value='';
+  $('input-x').focus();
+  render(true);
+}
+
+function updatePoint(index){
+  const p=state.points[index];
+  const values=['x','y',...(state.mode==='3D'?['z']:[])];
+  for(const key of values){
+    const v=prompt(`Novo valor para ${key.toUpperCase()}:`,p[key]);
+    if(v!==null && v.trim()!=='' && Number.isFinite(Number(v))) p[key]=Number(v);
+  }
+  resetSimulation(); render(true);
+}
+
+function removePoint(i){state.points.splice(i,1);state.selected=null;resetSimulation();render(true);}
+function movePoint(i,dir){
+  const j=i+dir;if(j<0||j>=state.points.length)return;
+  [state.points[i],state.points[j]]=[state.points[j],state.points[i]];
+  state.selected=j;resetSimulation();render(true);
+}
+
+function renderList(){
+  const ul=$('points-list'); ul.innerHTML='';
+  if(!state.points.length){
+    ul.innerHTML='<li class="point"><span class="point-main">Nenhum ponto adicionado.</span></li>';return;
+  }
+  state.points.forEach((p,i)=>{
+    const li=document.createElement('li');
+    li.className='point'+(state.selected===i?' active':'');
+    const coords=state.mode==='2D'?`(${p.x}, ${p.y})`:`(${p.x}, ${p.y}, ${p.z})`;
+    li.innerHTML=`<div class="point-main"><b>P${i+1}</b> → ${coords}<small>${p.type==='linear'?'Movimento Linear':'Movimento Joint'}</small></div>
+    <div class="point-actions"><button class="icon-btn">◎</button><button class="icon-btn">↑</button><button class="icon-btn">↓</button><button class="icon-btn">✎</button><button class="icon-btn danger">×</button></div>`;
+    const [sel,up,down,edit,del]=li.querySelectorAll('button');
+    sel.onclick=()=>{state.selected=i;renderList();};
+    up.onclick=()=>movePoint(i,-1);
+    down.onclick=()=>movePoint(i,1);
+    edit.onclick=()=>updatePoint(i);
+    del.onclick=()=>removePoint(i);
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- TRAJETÓRIA ---------- */
+
+function lerp(a,b,t){return a+(b-a)*t;}
+function lerpPoint(a,b,t){
+  return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),z:lerp(a.z,b.z,t)};
+}
+
+/*
+ Joint didático:
+ Em vez de ligar os pontos diretamente, é criada uma curva Bézier cúbica.
+ O arco é calculado perpendicularmente ao movimento, criando uma diferença
+ visual clara em relação ao movimento Linear.
+*/
+function jointCurve(a,b,previous){
+  const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
+  const dist=Math.hypot(dx,dy,dz) || 1;
+  // Curvatura suave: Joint deve apenas arredondar a transição,
+  // não criar um desvio grande em relação ao caminho direto.
+  const arc=Math.max(dist*0.06, 2);
+
+  // perpendicular no plano XY
+  let px=-dy/dist, py=dx/dist, pz=0;
+
+  // Se o movimento for praticamente vertical, cria curvatura em X.
+  if(Math.abs(dx)+Math.abs(dy)<0.001){px=1;py=0;pz=0;}
+
+  // Alterna levemente o lado da curva para trajetórias consecutivas.
+  const side=previous ? -1 : 1;
+
+  const c1={
+    x:a.x+dx*.33+px*arc*side,
+    y:a.y+dy*.33+py*arc*side,
+    z:a.z+dz*.33+pz*arc*side+arc*.04
+  };
+  const c2={
+    x:a.x+dx*.67+px*arc*side,
+    y:a.y+dy*.67+py*arc*side,
+    z:a.z+dz*.67+pz*arc*side+arc*.04
+  };
+
+  const pts=[];
+  for(let i=1;i<=24;i++){
+    const t=i/24, u=1-t;
+    pts.push({
+      x:u*u*u*a.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*b.x,
+      y:u*u*u*a.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*b.y,
+      z:u*u*u*a.z+3*u*u*t*c1.z+3*u*t*t*c2.z+t*t*t*b.z
+    });
+  }
+  return pts;
+}
+
+function buildTrajectory(){
+  const path=[{...origin}];
+  let previousJoint=false;
+
+  state.points.forEach((target,index)=>{
+    const current=path[path.length-1];
+
+    if(target.type==='joint'){
+      const curve=jointCurve(current,target,previousJoint);
+      path.push(...curve);
+      previousJoint=true;
+    }else{
+      const steps=16;
+      for(let i=1;i<=steps;i++) path.push(lerpPoint(current,target,i/steps));
+      previousJoint=false;
+    }
+  });
+  return path;
+}
+
+/* ---------- PLOT ---------- */
+
+function getBaseLayout(){
+  const is3=state.mode==='3D';
+  const layout={
+    autosize:true,showlegend:true,
+    margin:{l:55,r:30,b:55,t:50},
+    title:is3?'Simulação Espacial 3D':'Plano de Coordenadas 2D',
+    paper_bgcolor:'transparent',plot_bgcolor:'#fff',
+    // Mantém zoom, pan e câmera quando os dados são atualizados.
+    uirevision:'robot-trajectory',
+    font:{family:'Segoe UI, sans-serif'}
+  };
+
+  if(is3){
+    layout.scene={
+      aspectmode:'data',
+      xaxis:{title:'X',zeroline:true,showbackground:true,backgroundcolor:'#f8fafc'},
+      yaxis:{title:'Y',zeroline:true,showbackground:true,backgroundcolor:'#f8fafc'},
+      zaxis:{title:'Z',zeroline:true,showbackground:true,backgroundcolor:'#f8fafc'}
+    };
+  }else{
+    layout.xaxis={title:'Eixo X',zeroline:true,gridcolor:'#e2e8f0',scaleanchor:'y',scaleratio:1};
+    layout.yaxis={title:'Eixo Y',zeroline:true,gridcolor:'#e2e8f0'};
+  }
+  return layout;
+}
+
+function createPlotData(){
+  const is3=state.mode==='3D';
+  const trajectory=buildTrajectory();
+  const tx=trajectory.map(p=>p.x),ty=trajectory.map(p=>p.y),tz=trajectory.map(p=>p.z);
+
+  const waypoint=[origin,...state.points];
+  const wx=waypoint.map(p=>p.x),wy=waypoint.map(p=>p.y),wz=waypoint.map(p=>p.z);
+
+  const pathTrace={
+    x:tx,y:ty,
+    mode:'lines',
+    line:{color:'#2563eb',width:4},
+    type:is3?'scatter3d':'scatter',
+    name:'Trajetória'
+  };
+  if(is3)pathTrace.z=tz;
+
+  const pointTrace={
+    x:wx,y:wy,
+    mode:'markers+text',
+    text:waypoint.map((_,i)=>i===0?'Origem':`P${i}`),
+    textposition:'top center',
+    marker:{size:waypoint.map((_,i)=>i===0?10:8),color:waypoint.map((_,i)=>i===0?'#ef4444':'#0f172a')},
+    type:is3?'scatter3d':'scatter',
+    name:'Pontos'
+  };
+  if(is3)pointTrace.z=wz;
+
+  const tcp=getTcpPosition(trajectory);
+  const tcpTrace={
+    x:[tcp.x],y:[tcp.y],
+    mode:'markers',
+    marker:{size:14,color:'#f59e0b',symbol:'diamond'},
+    type:is3?'scatter3d':'scatter',
+    name:'TCP'
+  };
+  if(is3)tcpTrace.z=[tcp.z];
+
+  return [pathTrace,pointTrace,tcpTrace];
+}
+
+function render(full=false){
+  renderList();
+  const data=createPlotData();
+  if(full || !document.querySelector('#plot .plotly')){
+    Plotly.react('plot',data,getBaseLayout(),PLOT_CONFIG);
+  }else{
+    Plotly.react('plot',data,getBaseLayout(),PLOT_CONFIG);
+  }
+}
+
+/* ---------- SIMULAÇÃO OTIMIZADA ---------- */
+
+function getTcpPosition(trajectory){
+  if(!state.points.length || trajectory.length===0) return origin;
+  const index=Math.min(
+    Math.floor(state.simulation.progress*(trajectory.length-1)),
+    trajectory.length-1
+  );
+  return trajectory[index];
+}
+
+function updateTcpOnly(){
+  if(!document.querySelector('#plot .plotly')) return;
+  const trajectory=buildTrajectory();
+  const tcp=getTcpPosition(trajectory);
+
+  // Atualiza somente os dados do TCP sem recriar o layout.
+  // Isso preserva a rotação, zoom e posição da câmera definidos pelo usuário.
+  const update={x:[[tcp.x]],y:[[tcp.y]]};
+  if(state.mode==='3D') update.z=[[tcp.z]];
+
+  Plotly.restyle('plot',update,[2]);
+}
+
+function resetSimulation(){
+  pause();
+  state.simulation.progress=0;
+  state.simulation.last=0;
+  lastPlotUpdate=0;
+}
+
+function play(){
+  if(!state.points.length || state.simulation.playing) return;
+
+  if(state.simulation.progress>=1) state.simulation.progress=0;
+
+  state.simulation.playing=true;
+  state.simulation.last=performance.now();
+  state.simulation.raf=requestAnimationFrame(animate);
+}
+
+function pause(){
+  state.simulation.playing=false;
+  if(state.simulation.raf){
+    cancelAnimationFrame(state.simulation.raf);
+    state.simulation.raf=null;
+  }
+}
+
+let lastPlotUpdate=0;
+
+function animate(now){
+  if(!state.simulation.playing) return;
+
+  const dt=Math.min((now-state.simulation.last)/1000,0.05);
+  state.simulation.last=now;
+
+  const speed=Number($('speed').value);
+  state.simulation.progress+=dt*0.18*speed;
+
+  // Limita a atualização visual a aproximadamente 30 FPS.
+  // O requestAnimationFrame continua livre para o usuário interagir
+  // com a câmera do gráfico 3D.
+  if(now-lastPlotUpdate>33 || state.simulation.progress>=1){
+    updateTcpOnly();
+    lastPlotUpdate=now;
+  }
+
+  if(state.simulation.progress>=1){
+    state.simulation.progress=1;
+    pause();
+    return;
+  }
+
+  state.simulation.raf=requestAnimationFrame(animate);
+}
+
+render(true);
+</script>
+</body></html>
